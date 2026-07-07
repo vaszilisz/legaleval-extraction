@@ -13,6 +13,10 @@ from tqdm.auto import tqdm
 import random
 from tqdm.auto import tqdm
 
+import json
+import hashlib
+import base64
+
 SEED = 1
 random.seed(SEED)
 np.random.seed(SEED)
@@ -21,56 +25,6 @@ np.random.seed(SEED)
 DATA_PATH = Path("./kaggle_data")
 WORK_PATH = Path("./work")
 OUTPUT_PATH = Path("/app/output")
-
-#helper functions
-import json
-import hashlib
-import base64
-
-def save_dict(path, ID, data):
-    filename = hashlib.md5(ID.encode()).hexdigest()
-    work_path = Path(WORK_PATH / path)
-    file_path = Path(WORK_PATH / path / filename)
-    Path(work_path).mkdir(parents=True, exist_ok=True)
-
-    with open(file_path, "w") as f:
-        json.dump(data, f, indent=4)
-
-def load_dict(path, ID):
-    filename = hashlib.md5(ID.encode()).hexdigest()
-    file_path = Path(WORK_PATH / path / filename)
-    if file_path.is_file():
-        with open(file_path, "r") as f:
-            return json.load(f)
-    else:
-        return None
-
-def save_embeddings(path, ID, data):
-    filename = hashlib.md5(ID.encode()).hexdigest()
-    work_path = Path(WORK_PATH / path)
-    file_path = Path(WORK_PATH / path / filename)
-    Path(work_path).mkdir(parents=True, exist_ok=True)
-
-    raw_bytes = data.tobytes()
-    array_string = base64.b64encode(raw_bytes).decode("utf-8")
-    base64_data = {'embeddings': array_string, 'shape': list(data.shape)}
-
-    with open(file_path, "w") as f:
-        json.dump(base64_data, f, indent=4)
-
-def load_embeddings(path, ID):
-    filename = hashlib.md5(ID.encode()).hexdigest()
-    file_path = Path(WORK_PATH / path / filename)
-    if file_path.is_file():
-        with open(file_path, "r") as f:
-            base64_data = json.load(f)
-            shape = tuple(base64_data['shape'])
-
-            decoded_bytes = base64.b64decode(base64_data['embeddings'].encode("utf-8"))
-            data = np.frombuffer(decoded_bytes, dtype=np.float64).reshape(shape)            
-            return data
-    else:
-        return None
 
 #Text processing
 SCORE_RE = re.compile(r"[-+]?\d+(?:[\.,]\d+)?")
@@ -601,7 +555,20 @@ class SummaryChain:
 
         return result
 
+    def batch_process(self, rows, max_concurrency: int = 5):        
+        batch_inputs = [{
+            "SOURCE_TEXT": row["source_text"],
+            "EXTRACTED_TEXT": row["extracted_text"],
+            "BLOCK_NAME": row["block_name"]
+        } for row in rows]
 
+        batch_results = self.parallel_chain.batch(
+            batch_inputs, 
+            config={"max_concurrency": max_concurrency}
+        )
+
+        return batch_results
+        
 #Embeddings processing
 class SummaryComparer:
     def __init__(self, model):
@@ -662,33 +629,114 @@ class PROCESSOR:
             self.Features[ID]['row_id'] = ID
             if self.train_set:
                 self.Features[ID]['expert_score_mean'] = np.clip((row['expert_score_mean'] - 1) / 4, 0, 1)
+    
+    def save_dict(path, ID, data):
+        filename = hashlib.md5(ID.encode()).hexdigest()
+        work_path = Path(WORK_PATH / path)
+        file_path = Path(WORK_PATH / path / filename)
+        Path(work_path).mkdir(parents=True, exist_ok=True)
+        
+        with open(file_path, "w") as f:
+            json.dump(data, f, indent=4)
 
+    def load_dict(path, ID):
+        filename = hashlib.md5(ID.encode()).hexdigest()
+        file_path = Path(WORK_PATH / path / filename)
+        if file_path.is_file():
+            with open(file_path, "r") as f:
+                return json.load(f)
+        else:
+            return None
+    
+    def save_embeddings(path, ID, data):
+        filename = hashlib.md5(ID.encode()).hexdigest()
+        work_path = Path(WORK_PATH / path)
+        file_path = Path(WORK_PATH / path / filename)
+        Path(work_path).mkdir(parents=True, exist_ok=True)
+        
+        raw_bytes = data.tobytes()
+        array_string = base64.b64encode(raw_bytes).decode("utf-8")
+        base64_data = {'embeddings': array_string, 'shape': list(data.shape)}
+        
+        with open(file_path, "w") as f:
+            json.dump(base64_data, f, indent=4)
+    
+    def load_embeddings(path, ID):
+        filename = hashlib.md5(ID.encode()).hexdigest()
+        file_path = Path(WORK_PATH / path / filename)
+        if file_path.is_file():
+            with open(file_path, "r") as f:
+                base64_data = json.load(f)
+                shape = tuple(base64_data['shape'])
+                
+                decoded_bytes = base64.b64decode(base64_data['embeddings'].encode("utf-8"))
+                data = np.frombuffer(decoded_bytes, dtype=np.float64).reshape(shape)            
+                return data
+        else:
+            return None
+            
     def ScoreProcess(self):
-
+        
         for i in tqdm(range(0, self.number_of_elements), ascii=True, desc='Evaluate'):
             row = self.rows.iloc[i]
             ID = row['row_id']
-
-            result = chain.process(ID, row['block_name'],row['source_text'],row['extracted_text'])    
-
+            result = PROCESSOR.load_dict("evaluation", ID)
+            if not result:      
+                result = chain.process(row)
+                result = {k : {'analysis' : result[k].analysis, 'score' : result[k].score} for k in ['relevance', 'completeness', 'accuracy', 'conciseness']}        
+                PROCESSOR.save_dict("evaluation", ID, result)
+            
             self.Features[ID]['relevance'] = np.clip((result['relevance']['score'] - 1) / 4, 0, 1)
             self.Features[ID]['completeness'] = np.clip((result['completeness']['score'] - 1) / 4, 0, 1)
             self.Features[ID]['accuracy'] = np.clip((result['accuracy']['score'] - 1) / 4, 0, 1)
             self.Features[ID]['conciseness'] = np.clip((result['conciseness']['score'] - 1) / 4, 0, 1)
+    
+    def ParalellScoreProcess(self, batch_size : int = 16, max_concurrency : int = 4):
+        processed_results = {}
+        unprocessed_rows = []
+        for row in self.rows.iloc:
+            ID = row['row_id']
+            result = PROCESSOR.load_dict("evaluation", ID)
+            if result:   
+                processed_results[ID] = result
+            else:
+                unprocessed_rows.append(row)
+        
+        n = len(unprocessed_rows)
+        with tqdm(total=n, ascii=True, desc='Evaluate') as pbar:       
+            for i in range(0, n, batch_size):
+                rows = unprocessed_rows[i:i + batch_size]
+                
+                results = chain.batch_process(rows, max_concurrency)
+    
+                for row, result in zip(rows, results):       
+                    ID = row['row_id']
+                    result_dict = {k : {'analysis' : result[k].analysis, 'score' : result[k].score} for k in ['relevance', 'completeness', 'accuracy', 'conciseness']}        
+                    processed_results[ID] = result_dict
+                    PROCESSOR.save_dict("evaluation", ID, result_dict)
 
+                pbar.update(len(rows))
+
+        for ID in processed_results.keys():
+            result = processed_results[ID]
+            self.Features[ID]['relevance'] = np.clip((result['relevance']['score'] - 1) / 4, 0, 1)
+            self.Features[ID]['completeness'] = np.clip((result['completeness']['score'] - 1) / 4, 0, 1)
+            self.Features[ID]['accuracy'] = np.clip((result['accuracy']['score'] - 1) / 4, 0, 1)
+            self.Features[ID]['conciseness'] = np.clip((result['conciseness']['score'] - 1) / 4, 0, 1)
+            
     def EmbeddingProcess(self):
         for i in tqdm(range(0, self.number_of_elements), ascii=True, desc='Embedding'):
             row = self.rows.iloc[i]
-
+            
             ID = row['row_id']
-
+            
             features = lexical_features(row['source_text'], row['extracted_text'])
             similarity = comparer.compare(ID, row['source_text'], row['extracted_text']) 
-
+            
             self.Features[ID]['len_ratio'] = features['len_ratio']
             self.Features[ID]['word_overlap'] = features['word_overlap']
             self.Features[ID]['similarity'] = similarity
-
+    
     def GetDataframe(self):
         return pd.DataFrame(self.Features.values())
 
