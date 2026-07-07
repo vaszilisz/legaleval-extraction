@@ -271,15 +271,6 @@ class SummaryChain:
     def __init__(self, llm):
         self.llm = llm
 
-        self.text_splitter = RecursiveCharacterTextSplitter(
-                # The order dictates priority: Paragraph -> Newline -> Sentence -> Space/Word -> Character
-                separators=["\n\n", "\n", ". ", "? ", "! ", ", ", " ", ""],
-                chunk_size=4096,      # Maximum size of each chunk
-                chunk_overlap=410,    # Number of overlapping characters between chunks
-                length_function=len,
-                is_separator_regex=False
-            )
-
         self.relevance_prompt = ChatPromptTemplate.from_messages([
             ("system", 
              ## Role
@@ -537,23 +528,13 @@ class SummaryChain:
             accuracy=self.accuracy_chain,
             conciseness=self.conciseness_chain,           
         )
-
-    def process(self, ID : str, BLOCK_NAME : str, SOURCE_TEXT : str, EXTRACTED_TEXT : str):        
-        result = load_dict("evaluation", ID)
-        if not result:        
-            chunks = self.text_splitter.split_text(SOURCE_TEXT)
-
-            result = self.parallel_chain.invoke({
-                 "SOURCE_TEXT": SOURCE_TEXT,                 
-                 "EXTRACTED_TEXT": EXTRACTED_TEXT, 
-                 "BLOCK_NAME": BLOCK_NAME                 
-            })
-
-            result = {k : {'analysis' : result[k].analysis, 'score' : result[k].score} for k in ['relevance', 'completeness', 'accuracy', 'conciseness']}
-
-            save_dict("evaluation", ID, result)
-
-        return result
+                 
+    def process(row):
+        return self.parallel_chain.invoke({
+             "SOURCE_TEXT": row['source_text'],                 
+             "EXTRACTED_TEXT": row['extracted_text'], 
+             "BLOCK_NAME": row['block_name']                 
+        })
 
     def batch_process(self, rows, max_concurrency: int = 5):        
         batch_inputs = [{
