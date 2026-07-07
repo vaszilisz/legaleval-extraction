@@ -267,7 +267,7 @@ class ConcisenessSchema(BaseModel):
     )
     
 class SummaryChain:
-
+    
     def __init__(self, llm):
         self.llm = llm
 
@@ -283,101 +283,101 @@ class SummaryChain:
         self.relevance_prompt = ChatPromptTemplate.from_messages([
             ("system", 
              ## Role
-            "# Роль\n\n"
-            #You are a senior legal consultant specializing in precise document analysis, semantic verification, and alignment synthesis.
-            "Вы старший юрисконсульт, специализирующийся на точном анализе документов, семантической проверке и синтезе согласования.\n\n"
+             "# Роль\n"
+             #You are a senior legal Quality Assurance Auditor & Contextual Analyst specializing in precise document analysis, semantic verification, and alignment synthesis.
+             "Вы — старший аудитор по контролю качества в юридической сфере и контекстуальный аналитик, специализирующийся на точном анализе документов, семантической проверке и синтезе согласованности.\n\n"
+             
+             ## Task
+             "# Задача\n"
+             #You will be provided with two texts: an [Original Document] and an [Extracted Text] intended to capture information about **{BLOCK_NAME}**. Your goal is to evaluate how relevant and targeted the [Extracted Text] is to the specific subject of **{BLOCK_NAME}**.
+             "Вам будут предоставлены два текста: [Исходный документ] и [Извлеченный текст], предназначенный для сбора информации о **{BLOCK_NAME}**. Ваша цель — оценить, насколько релевантен и целенаправлен [Извлеченный текст] по отношению к конкретной теме **{BLOCK_NAME}**.\n\n"
+             
+             #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
+             "Присвойте оценку по непрерывной шкале от 1.0 до 5.0 на основе приведенных ниже критериев.\n\n"
+             
+             ## Evaluation Criteria (1.0 - 5.0 Scale)
+             "# Критерии оценки (шкала 1.0 - 5.0)\n"
+             #- **5.0 (Laser-focused):** The [Extracted Text] is exclusively and directly about **{BLOCK_NAME}**. Every sentence contributes to understanding this specific focus.
+             "- **5.0 (Максимально точная направленность):** [Извлеченный текст] посвящен исключительно и непосредственно **{BLOCK_NAME}**. Каждое предложение способствует пониманию этой конкретной темы.\n"
+             #- **4.0 (Generally relevant):** The [Extracted Text] is clearly about **{BLOCK_NAME}**, but includes minor tangents or slightly broader legal context that is only somewhat related.
+             "- **4.0 (В целом релевантно):** [Извлеченный текст] явно относится к **{BLOCK_NAME}**, но включает незначительные отступления или чуть более широкий юридический контекст, который связан с темой лишь отчасти.\n"
+             #- **3.0 (Weakly relevant):** The [Extracted Text] is only tangentially related to **{BLOCK_NAME}**. It touches on the subject but drifts significantly into other legal arguments or factual issues.
+             "- **3.0 (Слабо релевантно):** [Извлеченный текст] лишь косвенно связан с **{BLOCK_NAME}**. Он затрагивает тему, но в значительной степени уходит в другие юридические аргументы или фактические вопросы.\n"
+             #- **2.0 (Poorly aligned):** The [Extracted Text] barely touches on **{BLOCK_NAME}**, focusing almost entirely on unrelated aspects of the [Original Document].
+             "- **2.0 (Плохое соответствие):** [Извлеченный текст] едва затрагивает **{BLOCK_NAME}**, почти полностью сосредотачиваясь на не относящихся к делу аспектах, которые содержит [Исходный документ].\n"
+             #- **1.0 (Irrelevant):** The [Extracted Text] has absolutely nothing to do with **{BLOCK_NAME}** or is completely out of scope.
+             "- **1.0 (Нерелевантно):** [Извлеченный текст] не имеет абсолютно ничего общего с **{BLOCK_NAME}** или полностью выходит за рамки темы.\n\n"
+             
+             ## Constraints & Guidelines
+             "# Ограничения и правила\n"
+             #1. **Continuous Scoring:** You may use decimals to reflect nuances.
+             "- **Непрерывная шкала оценок:** Вы можете использовать десятичные дроби для отражения нюансов.\n"
+             #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
+             "- **Строгая привязка к тексту:** Основывайте свою оценку только на предоставленных текстах.\n"
+             #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by identifying how directly the text addresses **{BLOCK_NAME}** and noting any out-of-scope tangents.
+             "- **Шаг обоснования:** Прежде чем выставить итоговую оценку, кратко объясните свою логику, определив, насколько прямо текст относится к **{BLOCK_NAME}**, и отметив любые отступления, выходящие за рамки темы.\n\n"
 
-            ## Task
-            "# Задача\n\n"
-            #You will be provided with two texts: an [Original Document] and an [Extracted Text] intended to capture information about **{BLOCK_NAME}**. Your goal is to evaluate how relevant and targeted the [Extracted Text] is to the specific subject of **{BLOCK_NAME}**.
-            "Вам будет предоставлено два текста: [Исходный документ] и [Извлеченный текст], предназначенный для сбора информации о **{BLOCK_NAME}**. Ваша цель – оценить, насколько [Извлеченный текст] соответствует конкретной теме **{BLOCK_NAME}** и соответствует ли он этому.\n\n"
-
-            #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
-            "Присвойте непрерывную оценку от 1.0 до 5.0 на основе приведенных ниже критериев оценки.\n\n"
-
-            ## Evaluation Criteria (1.0 - 5.0 Scale)
-            "# Критерии оценки (шкала 1.0–5.0)\n\n"
-            #- **5.0 (Laser-focused):** The [Extracted Text] is exclusively and directly about {BLOCK_NAME}. Every sentence contributes to understanding this specific focus.
-            "- **5.0 (с фокусом на лазере):** [Извлеченный текст] посвящен исключительно и непосредственно о {BLOCK_NAME}. Каждое предложение способствует пониманию этого конкретного фокуса.\n\n"
-            #- **4.0 (Generally relevant):** The [Extracted Text] is clearly about {BLOCK_NAME}, but includes minor tangents or slightly broader legal context that is only somewhat related.
-            "- **4.0 (в целом актуально):** [Извлеченный текст] явно касается {BLOCK_NAME}, но включает в себя незначительные детали или немного более широкий юридический контекст, который лишь отчасти связан с ним.\n\n"
-            #- **3.0 (Weakly relevant):** The [Extracted Text] is only tangentially related to {BLOCK_NAME}. It touches on the subject but drifts significantly into other legal arguments or factual issues.
-            "- **3.0 (слабо релевантно):** [Извлеченный текст] имеет лишь косвенное отношение к {BLOCK_NAME}. Он затрагивает эту тему, но существенно смещается в сторону других юридических аргументов или фактических вопросов.\n\n"
-            #- **2.0 (Poorly aligned):** The [Extracted Text] barely touches on {BLOCK_NAME}, focusing almost entirely on unrelated aspects of the [Original Document].
-            "- **2.0 (плохо выровнено):** [Извлеченный текст] почти не затрагивает {BLOCK_NAME}, почти полностью сосредотачиваясь на несвязанных аспектах [Исходный документ].\n\n"
-            #- **1.0 (Irrelevant):** The [Extracted Text] has absolutely nothing to do with {BLOCK_NAME} or is completely out of scope.
-            "- **1.0 (нерелевантно):** [Извлеченный текст] не имеет абсолютно никакого отношения к {BLOCK_NAME} или полностью выходит за рамки.\n\n"
-
-            ## Constraints & Guidelines
-            "# Ограничения и рекомендации\n\n"
-            #1. **Continuous Scoring:** You may use decimals to reflect nuances.
-            "1. **Непрерывная оценка.** Вы можете использовать десятичные дроби, чтобы отразить нюансы.\n\n"
-            #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
-            "2. **Строгое обоснование:** основывайте свою оценку *только* на предоставленных текстах.\n\n"
-            #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by identifying how directly the text addresses {BLOCK_NAME} and noting any out-of-scope tangents.
-            "3. **Этап рассуждения.** Прежде чем выставить окончательную оценку, кратко объясните свое обоснование, определив, как текст напрямую относится к {BLOCK_NAME}, и отметив все, выходящие за рамки области видимости.\n\n"
-
-            ## Output Format
-            "# Формат вывода\n\n"
-            #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
-            "НЕ следует включать в текст вводные фразы, пояснения или блоки форматирования Markdown."
-            #"You must respond strictly with a valid JSON object matching this format:\n{format_instructions}
-            "В ответ необходимо предоставить строго допустимый JSON-объект, соответствующий следующему формату:\n{format_instructions}"               
+             ## Output Format
+             "# Формат вывода\n\n"
+             #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
+             "НЕ следует включать в текст вводные фразы, пояснения или блоки форматирования Markdown."
+             #"You must respond strictly with a valid JSON object matching this format:\n{format_instructions}
+             "В ответ необходимо предоставить строго допустимый JSON-объект, соответствующий следующему формату:\n{format_instructions}"               
             ),
             ("human",
              #[Original Document]:
-            "[Исходный документ]:\n\n"
-            #<Insert Original Text Here>
-            "{SOURCE_TEXT}\n\n"
-
-            #[Extracted Text]:
-            "[Извлеченный текст]:\n\n"
-            #<Insert Extracted Text Here>
-            "{EXTRACTED_TEXT}\n\n"
+             "[Исходный документ]:\n\n"
+             #<Insert Original Text Here>
+             "{SOURCE_TEXT}\n\n"
+             
+             #[Extracted Text]:
+             "[Извлеченный текст]:\n\n"
+             #<Insert Extracted Text Here>
+             "{EXTRACTED_TEXT}\n\n"
             )               
         ])
         self.relevance_schema = JsonOutputParser(pydantic_object=RelevanceSchema)
         self.relevance_prompt.input_variables = ['SOURCE_TEXT', 'EXTRACTED_TEXT', 'BLOCK_NAME']
         self.relevance_prompt.partial_variables = {'format_instructions' : self.relevance_schema.get_format_instructions()}
-
+            
 
         self.completeness_prompt = ChatPromptTemplate.from_messages([
             ("system", 
             ## Role
-            "# Роль\n\n"
-            #You are a senior legal consultant specializing in precise document analysis, semantic verification, and alignment synthesis.
-            "Вы старший юрисконсульт, специализирующийся на точном анализе документов, семантической проверке и синтезе согласования.\n\n"
-
-            ## Task
-            "# Задача\n\n"
-            #You will be provided with two texts: an [Original Document] and an [Extracted Text] about **{BLOCK_NAME}**. Your goal is to evaluate the conciseness of the [Extracted Text]. You are looking for unnecessary noise, boilerplate text, redundancy, or over-extraction.
-            "Вам будет предоставлено два текста: [Исходный документ] и [Извлеченный текст] о **{BLOCK_NAME}**. Ваша цель — оценить краткость [Извлеченный текст]. Вам нужен ненужный шум, шаблонный текст, избыточность или чрезмерное извлечение.\n\n"
-
-            #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
-            "Присвойте непрерывную оценку от 1.0 до 5.0 на основе приведенных ниже критериев оценки.\n\n"
-
-            ## Evaluation Criteria (1.0 - 5.0 Scale)
-            "# Критерии оценки (шкала 1.0–5.0)\n\n"
-            #- **5.0 (Perfectly Concise):** The [Extracted Text] is tightly edited. It contains only what is necessary to understand {BLOCK_NAME} with absolutely no wasted words, boilerplate, or repetition.
-            "- **5.0 (идеально кратко):** [Извлеченный текст] тщательно отредактирован. Он содержит только то, что необходимо для понимания {BLOCK_NAME}, без лишних слов, шаблонов и повторов.\n\n"
-            #- **4.0 (Minor Noise):** The [Extracted Text] is mostly concise but includes a small amount of unnecessary formatting, standard court headers, or minor repetitive phrasing.
-            "- **4.0 (незначительный шум):** [Извлеченный текст] в основном краток, но включает небольшое количество ненужного форматирования, стандартные заголовки суда или незначительные повторяющиеся фразы.\n\n"
-            #- **3.0 (Noticeable Redundancy):** The [Extracted Text] includes highly redundant text, repeats the same legal conclusion multiple times unnecessarily, or includes a moderate amount of irrelevant boilerplate.
-            "- **3.0 (Заметная избыточность):** [Извлеченный текст] содержит сильно повторяющийся текст, повторяет одно и то же юридическое заключение несколько раз без необходимости или включает умеренное количество нерелевантного шаблона.\n\n"
-            #- **2.0 (Over-extracted):** The [Extracted Text] grabs far more text than needed, burying the core information about {BLOCK_NAME} in paragraphs of useless procedural history or unrelated noise.
-            "- **2.0 (чрезмерное извлечение):** [Извлеченный текст] захватывает гораздо больше текста, чем необходимо, скрывая основную информацию о {BLOCK_NAME} в абзацах бесполезной процедурной истории или постороннего шума.\n\n"
-            #- **1.0 (Complete Noise):** The [Extracted Text] is overwhelmingly composed of boilerplate, page numbers, footnotes, or repeated junk text, making the actual legal extraction hard to find.
-            "- **1.0 (Полный шум):** [Извлеченный текст] в подавляющем большинстве состоит из шаблонов, номеров страниц, сносок или повторяющегося ненужного текста, что затрудняет поиск фактического легального извлечения.\n\n"
-
-            ## Constraints & Guidelines
-            "# Ограничения и рекомендации\n\n"
-            #1. **Continuous Scoring:** You may use decimals to reflect nuances.
-            "1. **Непрерывная оценка.** Вы можете использовать десятичные дроби, чтобы отразить нюансы.\n\n"
-            #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
-            "2. **Строгое обоснование:** основывайте свою оценку *только* на предоставленных текстах.\n\n"
-            #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by identifying any redundant phrases, unnecessary boilerplate, or instances of over-extraction.
-            "3. **Этап рассуждения.** Прежде чем выставить окончательную оценку, кратко объясните свое обоснование, указав на все лишние фразы, ненужные шаблоны и случаи чрезмерного извлечения информации.\n\n"
-
+             "# Роль\n"
+             #You are a senior legal Quality Assurance Auditor & Contextual Analyst specializing in precise document analysis, semantic verification, and alignment synthesis.
+             "Вы — старший аудитор по контролю качества в юридической сфере и контекстный аналитик, специализирующийся на точном анализе документов, семантической верификации и синтезе согласованности данных.\n\n"
+             
+             ## Task
+             "# Задача\n"
+             #You will be provided with two texts: an [Original Document] and an [Extracted Text] about **{BLOCK_NAME}**. Your goal is to evaluate how completely the [Extracted Text] represents the information about **{BLOCK_NAME}** found in the [Original Document], looking specifically for gaps or omissions.
+             "Вам будут предоставлены два текста: [Исходный документ] и [Извлеченный текст] на тему **{BLOCK_NAME}**. Ваша цель — оценить, насколько полно [Извлеченный текст] отражает информацию о **{BLOCK_NAME}**, содержащуюся в тексте [Исходный документ], обращая особое внимание на пробелы или упущения.\n\n"
+             
+             #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
+             "Выставьте оценку по шкале от 1.0 до 5.0 на основе приведенных ниже критериев.\n\n"
+             
+             ## Evaluation Criteria (1.0 - 5.0 Scale)
+             "# Критерии оценки (шкала 1.0 - 5.0)\n"
+             #- **5.0 (Perfectly Complete):** The [Extracted Text] contains all crucial, critical, and foundational information about **{BLOCK_NAME}** from the [Original Document] with no meaningful omissions.
+             "- **5.0 (Идеально полно):** [Извлеченный текст] содержит всю ключевую, критически важную и фундаментальную информацию о **{BLOCK_NAME}** из текста [Исходный документ] без каких-либо значимых упущений.\n"
+             #- **4.0 (Minor Gaps):** The [Extracted Text] contains most of the information about **{BLOCK_NAME}** but misses some minor details, secondary clauses, or context.
+             "- **4.0 (Незначительные пробелы):** [Извлеченный текст] содержит большую часть информации о **{BLOCK_NAME}**, но упускает некоторые мелкие детали, второстепенные положения или контекст.\n"
+             #- **3.0 (Noticeable Gaps):** The [Extracted Text] is missing major, essential information about **{BLOCK_NAME}** from the original text (e.g., missing a prong of a legal test or a key factual finding).
+             "- **3.0 (Заметные пробелы):** В тексте [Извлеченный текст] отсутствует важная, существенная информация о **{BLOCK_NAME}** из оригинального текста (например, пропущен элемент юридического критерия или ключевой фактический вывод).\n"
+             #- **2.0 (Significant Gaps):** The [Extracted Text] is missing almost all relevant information about **{BLOCK_NAME}**, capturing only fragments or incomplete thoughts.
+             "- **2.0 (Значительные пробелы):** В тексте [Извлеченный текст] отсутствует почти вся релевантная информация о **{BLOCK_NAME}**, зафиксированы лишь фрагменты или незаконченные мысли.\n"
+             #- **1.0 (Empty/Invalid):** The [Extracted Text] captures no valid information about **{BLOCK_NAME}** from the source.
+             "- **1.0 (Пусто/Некорректно):** [Извлеченный текст] не содержит никакой достоверной информации о **{BLOCK_NAME}** из источника.\n\n"
+             
+             ## Constraints & Guidelines
+             "# Ограничения и правила\n"
+             #1. **Continuous Scoring:** You may use decimals to reflect nuances.
+             "- **Непрерывная шкала оценок:** Вы можете использовать десятичные дроби для отражения нюансов.\n"
+             #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
+             "- **Строгая привязка к тексту:** Основывайте свою оценку исключительно на предоставленных текстах.\n"
+             #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by identifying what crucial or minor information in [Extracted Text] about **{BLOCK_NAME}** compared to the [Original Document].
+             "- **Этап аргументации:** Перед выставлением итоговой оценки кратко объясните свою логику, указав, какая ключевая или второстепенная информация о **{BLOCK_NAME}** содержится или отсутствует в тексте [Извлеченный текст] по сравнению с текстом [Исходный документ].\n\n"
+             
             ## Output Format
             "# Формат вывода\n\n"
             #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
@@ -390,7 +390,7 @@ class SummaryChain:
             "[Исходный документ]:\n\n"
             #<Insert Original Text Here>
             "{SOURCE_TEXT}\n\n"
-
+            
             #[Extracted Text]:
             "[Извлеченный текст]:\n\n"
             #<Insert Extracted Text Here>
@@ -400,118 +400,118 @@ class SummaryChain:
         self.completeness_schema = JsonOutputParser(pydantic_object=CompletenessSchema)
         self.completeness_prompt.input_variables = ['SOURCE_TEXT', 'EXTRACTED_TEXT', 'BLOCK_NAME']
         self.completeness_prompt.partial_variables = {'format_instructions' : self.completeness_schema.get_format_instructions()}
-
+           
 
         self.accuracy_prompt = ChatPromptTemplate.from_messages([
             ("system",             
             ## Role
-            "# Роль\n\n"
-            #You are a senior legal consultant specializing in precise document analysis, semantic verification, and alignment synthesis.
-            "Вы старший юрисконсульт, специализирующийся на точном анализе документов, семантической проверке и синтезе согласования.\n\n"
-
-            ## Task
-            "# Задача\n\n"
-            #You will be provided with two texts: an [Original Document] and an [Extracted Text] about **{BLOCK_NAME}**. Your goal is to evaluate the factual and logical accuracy of the [Extracted Text] compared to the [Original Document]. You are looking for errors, contradictions, hallucinations, or corrupted text.
-            "Вам будет предоставлено два текста: [Исходный документ] и [Извлеченный текст] о **{BLOCK_NAME}**. Ваша цель — оценить фактическую и логическую точность [Извлеченный текст] по сравнению с [Исходным документом]. Вы ищете ошибки, противоречия, галлюцинации или искаженный текст.\n\n"
-
-            #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
-            "Присвойте непрерывную оценку от 1.0 до 5.0 на основе приведенных ниже критериев оценки.\n\n"
-
-            ## Evaluation Criteria (1.0 - 5.0 Scale)
-            "# Критерии оценки (шкала 1.0–5.0)\n\n"
-            #- **5.0 (Flawlessly Accurate):** The [Extracted Text] is completely factually accurate and perfectly reflects the meaning, logic, and rulings of the [Original Document].
-            "- **5.0 (безупречная точность):** [Извлеченный текст] полностью соответствует фактам и идеально отражает смысл, логику и правила [Исходный документ].\n\n"
-            #- **4.0 (Generally Correct):** The [Extracted Text] is accurate overall but contains very minor errors (e.g., a slight typo that does not change the legal meaning).
-            "- **4.0 (в целом правильно):** [Извлеченный текст] в целом точен, но содержит очень незначительные ошибки (например, небольшую опечатку, не меняющую юридического значения).\n\n"
-            #- **3.0 (Partially Correct):** The [Extracted Text] contains noticeable factual errors, misattributions, or slightly twists the legal logic of the [Original Document].
-            "- **3.0 (Частично верно):** [Извлеченный текст] содержит заметные фактические ошибки, неправильные определения или слегка искажает юридическую логику [Исходный документ].\n\n"
-            #- **2.0 (Severe Errors):** The [Extracted Text] contains significant substantive errors, reverses the legal logic (e.g., saying a motion was granted when it was denied), or introduces hallucinations.
-            "- **2.0 (серьезные ошибки):** [Извлеченный текст] содержит значительные существенные ошибки, меняет юридическую логику (например, утверждение, что ходатайство было удовлетворено, хотя оно было отклонено) или вызывает галлюцинации.\n\n"
-            #- **1.0 (Completely Invalid):** The [Extracted Text] completely contradicts the [Original Document] or consists of corrupted, unreadable characters.
-            "- **1.0 (Полностью недействительно):** [Извлеченный текст] полностью противоречит [Исходный документ] или состоит из поврежденных, нечитаемых символов.\n\n"
-
-            ## Constraints & Guidelines
-            "# Ограничения и рекомендации\n\n"
-            #1. **Continuous Scoring:** You may use decimals to reflect nuances.
-            "1. **Непрерывная оценка.** Вы можете использовать десятичные дроби, чтобы отразить нюансы.\n\n"
-            #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
-            "2. **Строгое обоснование:** основывайте свою оценку *только* на предоставленных текстах.\n\n"
-            #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by pointing out any specific factual errors, contradictions, or corrupted text.
-            "3. **Этап рассуждения.** Прежде чем выставить окончательную оценку, кратко объясните свое обоснование, указав на любые конкретные фактические ошибки, противоречия или искаженный текст.\n\n"
-
-            ## Output Format
-            "# Формат вывода\n\n"
-            #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
-            "НЕ следует включать в текст вводные фразы, пояснения или блоки форматирования Markdown."
-            #"You must respond strictly with a valid JSON object matching this format:\n{format_instructions}
-            "В ответ необходимо предоставить строго допустимый JSON-объект, соответствующий следующему формату:\n{format_instructions}"               
+             "#Роль\n"
+             #You are a senior legal consultant specializing in precise document analysis, semantic verification, and alignment synthesis.
+             "Вы — ведущий юридический консультант, специализирующийся на точном анализе документов, семантической верификации и сопоставительном анализе.\n\n"
+             
+             ## Task
+             "#Задача\n"
+             #You will be provided with two texts: an [Original Document] and an [Extracted Text] about **{BLOCK_NAME}**. Your goal is to evaluate the factual and logical accuracy of the [Extracted Text] about **{BLOCK_NAME}** compared to the [Original Document]. You are looking for errors, contradictions, hallucinations, or corrupted text.
+             "Вам будут предоставлены два текста: [Исходный документ] и [Извлеченный текст] касательно **{BLOCK_NAME}**. Ваша цель — оценить фактическую и логическую точность текста [Извлеченный текст] касательно **{BLOCK_NAME}** по сравнению с текстом [Исходный документ]. Вы должны искать ошибки, противоречия, галлюцинации или поврежденный текст.\n\n"
+             
+             #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
+             "Присвойте оценку по непрерывной шкале от 1.0 до 5.0 на основе приведенных ниже критериев оценки.\n\n"
+             
+             ## Evaluation Criteria (1.0 - 5.0 Scale)
+             "#Критерии оценки (Шкала от 1.0 до 5.0)\n"
+             #- **5.0 (Flawlessly Accurate):** The [Extracted Text] is completely factually accurate and perfectly reflects the meaning, logic, and rulings about **{BLOCK_NAME}** of the [Original Document].
+             "- **5.0 (Безупречная точность):** [Извлеченный текст] является полностью фактически точным и идеально отражает смысл, логику и правовые решения касательно **{BLOCK_NAME}** из текста [Исходный документ].\n"
+             #- **4.0 (Generally Correct):** The [Extracted Text] is accurate overall but contains very minor errors about **{BLOCK_NAME}** (e.g., a slight typo that does not change the legal meaning).
+             "- **4.0 (В целом верно):** [Извлеченный текст] в целом точен, но содержит очень незначительные ошибки касательно **{BLOCK_NAME}** (например, легкую опечатку, которая не меняет юридического смысла).\n"
+             #- **3.0 (Partially Correct):** The [Extracted Text] contains noticeable factual errors, misattributions, or slightly twists the legal logic about **{BLOCK_NAME}** of the [Original Document].
+             "- **3.0 (Частично верно):** [Извлеченный текст] содержит заметные фактические ошибки, неверные атрибуции или слегка искажает юридическую логику касательно **{BLOCK_NAME}** из текста [Исходный документ].\n"
+             #- **2.0 (Severe Errors):** The [Extracted Text] contains significant substantive errors, reverses the legal logic about **{BLOCK_NAME}** (e.g., saying a motion was granted when it was denied), or introduces hallucinations.
+             "- **2.0 (Серьезные ошибки):** [Извлеченный текст] содержит значительные смысловые ошибки, переворачивает юридическую логику касательно **{BLOCK_NAME}** (например, утверждает, что ходатайство было удовлетворено, хотя оно было отклонено) или содержит галлюцинации.\n"
+             #- **1.0 (Completely Invalid):** The [Extracted Text] completely contradicts the [Original Document] or consists of corrupted, unreadable characters about **{BLOCK_NAME}**.
+             "- **1.0 (Полностью недействительно):** [Извлеченный текст] абсолютно противоречит тексту [Исходный документ] или состоит из поврежденных, нечитаемых символов касательно **{BLOCK_NAME}**.\n\n"
+             
+             ## Constraints & Guidelines
+             "# Ограничения и правила\n"
+             #1. **Continuous Scoring:** You may use decimals to reflect nuances.
+             "- **Непрерывная шкала оценки:** Вы можете использовать десятичные дроби для отражения нюансов.\n"
+             #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
+             "- **Строгая привязка к тексту:** Основывайте свою оценку исключительно на предоставленных текстах.\n"
+             #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by pointing out any specific factual errors, contradictions, or corrupted text in [Extracted Text] about **{BLOCK_NAME}** compared to the [Original Document].
+             "- **Этап обоснования:** Прежде чем выставить итоговую оценку, кратко объясните свою логику, указав на любые конкретные фактические ошибки, противоречия или поврежденный текст в блоке [Извлеченный текст] касательно **{BLOCK_NAME}** по сравнению с блоком [Исходный документ].\n\n"
+             
+             ## Output Format
+             "# Формат вывода\n\n"
+             #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
+             "НЕ следует включать в текст вводные фразы, пояснения или блоки форматирования Markdown."
+             #"You must respond strictly with a valid JSON object matching this format:\n{format_instructions}
+             "В ответ необходимо предоставить строго допустимый JSON-объект, соответствующий следующему формату:\n{format_instructions}"               
             ),
             ("human",
              #[Original Document]:
-            "[Исходный документ]:\n\n"
-            #<Insert Original Text Here>
-            "{SOURCE_TEXT}\n\n"
-
-            #[Extracted Text]:
-            "[Извлеченный текст]:\n\n"
-            #<Insert Extracted Text Here>
-            "{EXTRACTED_TEXT}\n\n"
+             "[Исходный документ]:\n\n"
+             #<Insert Original Text Here>
+             "{SOURCE_TEXT}\n\n"
+            
+             #[Extracted Text]:
+             "[Извлеченный текст]:\n\n"
+             #<Insert Extracted Text Here>
+             "{EXTRACTED_TEXT}\n\n"
             )               
         ])
         self.accuracy_schema = JsonOutputParser(pydantic_object=AccuracySchema)
         self.accuracy_prompt.input_variables = ['SOURCE_TEXT', 'EXTRACTED_TEXT', 'BLOCK_NAME']
         self.accuracy_prompt.partial_variables = {'format_instructions' : self.accuracy_schema.get_format_instructions()}
-
+           
         self.conciseness_prompt = ChatPromptTemplate.from_messages([
             ("system", 
              ## Role
-            "# Роль\n\n"
-            #You are a senior legal consultant specializing in precise document analysis, semantic verification, and alignment synthesis.
-            "Вы старший юрисконсульт, специализирующийся на точном анализе документов, семантической проверке и синтезе согласования.\n\n"
-
-            ## Task
-            "# Задача\n\n"
-            #You will be provided with two texts: an [Original Document] and an [Extracted Text] intended to capture information about **{BLOCK_NAME}**. Your goal is to evaluate how relevant and targeted the [Extracted Text] is to the specific subject of **{BLOCK_NAME}**.
-            "Вам будет предоставлено два текста: [Исходный документ] и [Извлеченный текст], предназначенный для сбора информации о **{BLOCK_NAME}**. Ваша цель – оценить, насколько [Извлеченный текст] соответствует конкретной теме **{BLOCK_NAME}** и соответствует ли он этому.\n\n"
-
-            #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
-            "Присвойте непрерывную оценку от 1.0 до 5.0 на основе приведенных ниже критериев оценки.\n\n"
-
-            ## Evaluation Criteria (1.0 - 5.0 Scale)
-            "# Критерии оценки (шкала 1.0–5.0)\n\n"
-            #- **5.0 (Laser-focused):** The [Extracted Text] is exclusively and directly about {BLOCK_NAME}. Every sentence contributes to understanding this specific focus.
-            "- **5.0 (с фокусом на лазере):** [Извлеченный текст] посвящен исключительно и непосредственно о {BLOCK_NAME}. Каждое предложение способствует пониманию этого конкретного фокуса.\n\n"
-            #- **4.0 (Generally relevant):** The [Extracted Text] is clearly about {BLOCK_NAME}, but includes minor tangents or slightly broader legal context that is only somewhat related.
-            "- **4.0 (в целом актуально):** [Извлеченный текст] явно касается {BLOCK_NAME}, но включает в себя незначительные детали или немного более широкий юридический контекст, который лишь отчасти связан с ним.\n\n"
-            #- **3.0 (Weakly relevant):** The [Extracted Text] is only tangentially related to {BLOCK_NAME}. It touches on the subject but drifts significantly into other legal arguments or factual issues.
-            "- **3.0 (слабо релевантно):** [Извлеченный текст] имеет лишь косвенное отношение к {BLOCK_NAME}. Он затрагивает эту тему, но существенно смещается в сторону других юридических аргументов или фактических вопросов.\n\n"
-            #- **2.0 (Poorly aligned):** The [Extracted Text] barely touches on {BLOCK_NAME}, focusing almost entirely on unrelated aspects of the [Original Document].
-            "- **2.0 (плохо выровнено):** [Извлеченный текст] почти не затрагивает {BLOCK_NAME}, почти полностью сосредотачиваясь на несвязанных аспектах [Исходный документ].\n\n"
-            #- **1.0 (Irrelevant):** The [Extracted Text] has absolutely nothing to do with {BLOCK_NAME} or is completely out of scope.
-            "- **1.0 (нерелевантно):** [Извлеченный текст] не имеет абсолютно никакого отношения к {BLOCK_NAME} или полностью выходит за рамки.\n\n"
-
-            ## Constraints & Guidelines
-            "# Ограничения и рекомендации\n\n"
-            #1. **Continuous Scoring:** You may use decimals to reflect nuances.
-            "1. **Непрерывная оценка.** Вы можете использовать десятичные дроби, чтобы отразить нюансы.\n\n"
-            #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
-            "2. **Строгое обоснование:** основывайте свою оценку *только* на предоставленных текстах.\n\n"
-            #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by identifying how directly the text addresses {BLOCK_NAME} and noting any out-of-scope tangents.
-            "3. **Этап рассуждения.** Прежде чем выставить окончательную оценку, кратко объясните свое обоснование, определив, как текст напрямую относится к {BLOCK_NAME}, и отметив все, выходящие за рамки области видимости.\n\n"
-
-            ## Output Format
-            "# Формат вывода\n\n"
-            #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
-            "НЕ следует включать в текст вводные фразы, пояснения или блоки форматирования Markdown."
-            #"You must respond strictly with a valid JSON object matching this format:\n{format_instructions}
-            "В ответ необходимо предоставить строго допустимый JSON-объект, соответствующий следующему формату:\n{format_instructions}"               
+             "# Роль\n"
+             #You are a senior legal Quality Assurance Auditor & Contextual Analyst specializing in precise document analysis, semantic verification, and alignment synthesis.
+             "Вы — старший юридический аудитор по контролю качества и контекстуальный аналитик, специализирующийся на точном анализе документов, семантической верификации и комплексной проверке соответствия.\n\n"
+             
+             ## Task
+             "# Задача\n"
+             #You will be provided with two texts: an [Original Document] and an [Extracted Text] about **{BLOCK_NAME}**. Your goal is to evaluate the conciseness of the [Extracted Text]. You are looking for unnecessary noise, boilerplate text, redundancy, or over-extraction.
+             "Вам будут предоставлены два текста: [Исходный документ] и [Извлеченный текст] о **{BLOCK_NAME}**. Ваша цель — оценить лаконичность текста [Извлеченный текст]. Вы должны выявить ненужный информационный шум, шаблонные фразы, избыточность или чрезмерное извлечение данных.\n\n"
+             
+             #Assign a continuous score from 1.0 to 5.0 based on the evaluation criteria below.
+             "Присвойте оценку по непрерывной шкале от 1.0 до 5.0 на основе приведенных ниже критериев оценки.\n\n"
+             
+             ## Evaluation Criteria (1.0 - 5.0 Scale)
+             "# Критерии оценки (шкала от 1.0 до 5.0)\n"
+             #- **5.0 (Perfectly Concise):** The [Extracted Text] is tightly edited. It contains only what is necessary to understand {BLOCK_NAME} with absolutely no wasted words, boilerplate, or repetition.
+             "- **5.0 (Идеально лаконично):** [Извлеченный текст] тщательно отредактирован. Он содержит только то, что необходимо для понимания **{BLOCK_NAME}**, без единого лишнего слова, стандартных формулировок или повторений.\n"
+             #- **4.0 (Minor Noise):** The [Extracted Text] is mostly concise but includes a small amount of unnecessary formatting, standard court headers, or minor repetitive phrasing.
+             "- **4.0 (Незначительный шум):** [Извлеченный текст] в основном лаконичен, но включает небольшое количество ненужного форматирования, стандартных судебных заголовков или незначительных повторяющихся фраз.\n"
+             #- **3.0 (Noticeable Redundancy):** The [Extracted Text] includes highly redundant text, repeats the same legal conclusion multiple times unnecessarily, or includes a moderate amount of irrelevant boilerplate.
+             "- **3.0 (Заметная избыточность):** [Извлеченный текст] включает крайне избыточный текст, без необходимости повторяет одно и то же юридическое заключение несколько раз или содержит умеренное количество нерелевантных шаблонных формулировок.\n"
+             #- **2.0 (Over-extracted):** The [Extracted Text] grabs far more text than needed, burying the core information about **{BLOCK_NAME}** in paragraphs of useless procedural history or unrelated noise.
+             "- **2.0 (Чрезмерное извлечение):** [Извлеченный текст] захватывает гораздо больше текста, чем нужно, скрывая основную информацию о **{BLOCK_NAME}** в абзацах бесполезной процессуальной истории или не относящегося к делу шума.\n"
+             #- **1.0 (Complete Noise):** The [Extracted Text] is overwhelmingly composed of boilerplate, page numbers, footnotes, or repeated junk text, making the actual legal extraction hard to find.
+             "- **1.0 (Сплошной шум):** [Извлеченный текст] почти полностью состоит из шаблонных фраз, номеров страниц, сносок или повторяющегося мусорного текста, из-за чего суть юридического извлечения крайне трудно найти.\n\n"
+             
+             ## Constraints & Guidelines
+             "Ограничения и рекомендации\n"
+             #1. **Continuous Scoring:** You may use decimals to reflect nuances.
+             "- **Непрерывная шкала оценок:** Вы можете использовать десятичные дроби для отражения нюансов.\n"
+             #2. **Strict Grounding:** Base your evaluation *only* on the provided texts.
+             "- **Строгая опора на текст:** Основывайте свою оценку исключительно на предоставленных текстах.\n"
+             #3. **Reasoning Step:** Before providing the final score, briefly explain your rationale by identifying any redundant phrases, unnecessary boilerplate, or instances of over-extraction.
+             "- **Шаг аргументации:** Прежде чем выставить итоговую оценку, кратко объясните свою логику, указав на любые избыточные фразы, ненужные шаблонные формулировки или случаи чрезмерного извлечения текста.\n\n"
+             
+             ## Output Format
+             "# Формат вывода\n\n"
+             #Do NOT include any conversational introduction, explanation, or markdown formatting blocks.
+             "НЕ следует включать в текст вводные фразы, пояснения или блоки форматирования Markdown."
+             #"You must respond strictly with a valid JSON object matching this format:\n{format_instructions}
+             "В ответ необходимо предоставить строго допустимый JSON-объект, соответствующий следующему формату:\n{format_instructions}"               
             ),
             ("human",
              #[Original Document]:
             "[Исходный документ]:\n\n"
             #<Insert Original Text Here>
             "{SOURCE_TEXT}\n\n"
-
+            
             #[Extracted Text]:
             "[Извлеченный текст]:\n\n"
             #<Insert Extracted Text Here>
@@ -522,7 +522,7 @@ class SummaryChain:
         self.conciseness_prompt.input_variables = ['SOURCE_TEXT', 'EXTRACTED_TEXT', 'BLOCK_NAME']
         self.conciseness_prompt.partial_variables = {'format_instructions' : self.conciseness_schema.get_format_instructions()}
 
-
+        
         self.relevance_chain = self.relevance_prompt | self.llm | BulletproofJSONParser(custom_schema=RelevanceSchema)#.with_retry(stop_after_attempt=10).with_fallbacks(fallbacks=[RunnableLambda(lambda _error_or_input: DEFAULT_OBJECT)])
 
         self.completeness_chain = self.completeness_prompt | self.llm | BulletproofJSONParser(custom_schema=CompletenessSchema)#.with_retry(stop_after_attempt=10).with_fallbacks(fallbacks=[RunnableLambda(lambda _error_or_input: DEFAULT_OBJECT)])
@@ -530,7 +530,7 @@ class SummaryChain:
         self.accuracy_chain = self.accuracy_prompt | self.llm | BulletproofJSONParser(custom_schema=AccuracySchema)#.with_retry(stop_after_attempt=10).with_fallbacks(fallbacks=[RunnableLambda(lambda _error_or_input: DEFAULT_OBJECT)])
 
         self.conciseness_chain = self.conciseness_prompt | self.llm | BulletproofJSONParser(custom_schema=ConcisenessSchema)#.with_retry(stop_after_attempt=10).with_fallbacks(fallbacks=[RunnableLambda(lambda _error_or_input: DEFAULT_OBJECT)])
-
+        
         self.parallel_chain = RunnableParallel(
             relevance=self.relevance_chain,
             completeness=self.completeness_chain,
