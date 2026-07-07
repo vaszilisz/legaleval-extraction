@@ -672,7 +672,7 @@ class PROCESSOR:
             self.Features[ID]['accuracy'] = np.clip((result['accuracy']['score'] - 1) / 4, 0, 1)
             self.Features[ID]['conciseness'] = np.clip((result['conciseness']['score'] - 1) / 4, 0, 1)
     
-    def ParalellScoreProcess(self, batch_size : int = 16, max_concurrency : int = 4):
+    def BatchScoreProcess(self, batch_size : int = 16, max_concurrency : int = 4):
         processed_results = {}
         unprocessed_rows = []
         for row in self.rows.iloc:
@@ -723,17 +723,18 @@ class PROCESSOR:
 
 
 #Processing
-chain = SummaryChain(llm)
-comparer = SummaryComparer(embedding)
-
 
 INPUT_COLUMN_NAMES = ['relevance', 'completeness', 'accuracy', 'conciseness', 'len_ratio', 'word_overlap', 'similarity']
 OUTPUT_COLUMN_NAMES = ['expert_score_mean']
 
+chain = SummaryChain(llm)
+comparer = SummaryComparer(embedding)
+
+
 #Train Data
 train_processor = PROCESSOR(TRAIN_DATA, True)
 
-train_processor.ScoreProcess()
+train_processor.BatchScoreProcess(batch_size, max_concurrency)
 train_processor.EmbeddingProcess()
 
 train_result = train_processor.GetDataframe()
@@ -742,7 +743,7 @@ train_result = train_processor.GetDataframe()
 #Test Data
 test_processor = PROCESSOR(TEST_DATA, False)
 
-test_processor.ScoreProcess()
+test_processor.BatchScoreProcess(batch_size, max_concurrency)
 test_processor.EmbeddingProcess()
 
 test_result = test_processor.GetDataframe()
