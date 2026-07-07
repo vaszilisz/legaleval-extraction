@@ -148,7 +148,7 @@ THINKING = False
 llm = ChatOllama(model=LLM_MODEL, base_url=HOST, reasoning=THINKING,
         format="json",
         temperature=0.0,
-        min_p=0.1,
+        min_p=0.9,
         top_p=0.1,
         top_k=1,
         presence_penalty=0,
