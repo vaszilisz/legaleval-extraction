@@ -229,41 +229,41 @@ class BulletproofJSONParser(BaseOutputParser):
 class RelevanceSchema(BaseModel):
     analysis: str = Field(
         #A 4-5 sentence breakdown of how directly the extracted text addresses the target subject, explicitly identifying any out-of-scope tangents, unrelated legal arguments, or entirely off-topic information included in the text.
-        description="Краткое описание (4-5 предложений) того, насколько непосредственно извлеченный текст относится к целевой теме, с явным указанием любых отступлений от темы, несвязанных юридических аргументов или совершенно не относящейся к теме информации, включенной в текст."
+        description="Анализ из 4-5 предложений, описывающий, насколько точно извлеченный текст соответствует целевой теме, с явным указанием любых отклонений, нерелевантных юридических аргументов или совершенно посторонней информации, присутствующей в тексте."
     )
     score: float = Field(
         #A continuous float score from 1.0 to 5.0 indicating the alignment and relevance of the extracted text, where 5.0 is laser-focused on the target subject and 1.0 is completely irrelevant.
-        description="Непрерывная оценка с плавающей запятой от 1.0 до 5.0, указывающая на соответствие и релевантность извлеченного текста, где 5.0 означает максимальную релевантность целевой теме, а 1.0 — полную нерелевантность."
+        description="Оценка в виде дробного числа (float) от 1.0 до 5.0, отражающая степень соответствия и релевантности извлеченного текста, где 5.0 означает максимальную сфокусированность на целевой теме, а 1.0 — полное несоответствие."
     )
 
 class CompletenessSchema(BaseModel):
     analysis: str = Field(
         #A 4-5 sentence breakdown of specific critical, major, or minor facts, legal elements, secondary clauses, or contextual details omitted from the extracted text when compared to the original document.
-        description="Подробный анализ (4-5 предложений) конкретных важных, основных или второстепенных фактов, правовых элементов, второстепенных положений или контекстных деталей, опущенных в извлеченном тексте по сравнению с оригинальным документом."
+        description="Анализ из 4-5 предложений с разбором конкретных критических, основных или второстепенных фактов, юридических элементов, дополнительных оговорок или контекстных деталей, которые были упущены в извлеченном тексте по сравнению с оригинальным документом."
     )
     score: float = Field(
         #A continuous float score from 1.0 to 5.0 indicating the completeness of the extracted text, where 5.0 means a perfect extraction with no omissions and 1.0 means no valid information was captured.
-        description="Показатель полноты извлеченного текста, выраженный непрерывным числом от 1.0 до 5.0, где 5.0 означает идеальное извлечение без пропусков, а 1.0 означает отсутствие достоверной информации."
+        description="Оценка в виде дробного числа от 1.0 до 5.0, указывающая на полноту извлеченного текста, где 5.0 означает идеальное извлечение без упущений, а 1.0 означает, что не было извлечено никакой полезной информации."
     )
 
 class AccuracySchema(BaseModel):
     analysis: str = Field(
         #A 4-5 sentence breakdown of any factual errors, logical contradictions, misattributions, hallucinations, or corrupted characters present in the extracted text when cross-referenced with the original document.
-        description="Приведите краткий (4-5 предложений) разбор любых фактических ошибок, логических противоречий, неверных приписываний, галлюцинаций или искаженных символов, присутствующих в извлеченном тексте, при сопоставлении с оригинальным документом."
+        description="Анализ из 4-5 предложений с описанием любых фактических ошибок, логических противоречий, неверных атрибуций, галлюцинаций (выдуманных фактов) или искаженных символов, обнаруженных в извлеченном тексте при сверке с оригинальным документом."
     )
     score: float = Field(
         #A continuous float score from 1.0 to 5.0 indicating the factual and logical accuracy of the extracted text, where 5.0 is flawlessly accurate and 1.0 represents completely invalid, contradictory, or corrupted text.
-        description="Непрерывная оценка с плавающей запятой от 1.0 до 5.0, указывающая на фактическую и логическую точность извлеченного текста, где 5.0 означает безупречную точность, а 1.0 — полностью неверный, противоречивый или искаженный текст."
+        description="Оценка в виде дробного числа от 1.0 до 5.0, указывающая на фактическую и логическую точность извлеченного текста, где 5.0 — это безупречная точность, а 1.0 означает абсолютно недействительный, противоречивый или искаженный текст."
     )
 
 class ConcisenessSchema(BaseModel):
     analysis: str = Field(
         #A 4-5 sentence breakdown of any unnecessary boilerplate, standard court headers, repetitive legal conclusions, or over-extracted paragraphs that pad the text and obscure the core information.
-        description="Краткий обзор (4-5 предложений) всех ненужных шаблонных фраз, стандартных заголовков судебных документов, повторяющихся юридических заключений или чрезмерно вырванных из контекста абзацев, которые раздувают текст и заслоняют основную информацию."
+        description="Анализ из 4-5 предложений с указанием любых ненужных шаблонных фраз, стандартных судебных заголовков, повторяющихся юридических выводов или избыточно извлеченных абзацев, которые искусственно раздувают текст и скрывают его суть."
     )
     score: float = Field(
         #A continuous float score from 1.0 to 5.0 indicating the conciseness of the extracted text, where 5.0 is tightly edited with absolutely no wasted words and 1.0 is overwhelmingly composed of noise or boilerplate.
-        description="Непрерывная оценка с плавающей запятой от 1.0 до 5.0, указывающая на краткость извлеченного текста, где 5.0 означает тщательную редактуру без каких-либо лишних слов, а 1.0 — преобладание шума или шаблонного текста."
+        description="Оценка в виде дробного числа от 1.0 до 5.0, указывающая на лаконичность извлеченного текста, где 5.0 — это тщательно отредактированный текст без единого лишнего слова, а 1.0 — текст, подавляющая часть которого состоит из информационного шума или шаблонных фраз."
     )
     
 class SummaryChain:
